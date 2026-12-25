@@ -28,8 +28,8 @@ SHA512: 5ce44c83831be99d19f7d9c0323dcb5534e88cbb9855a2361ffd85815389532a052fcc16
 ## How to build the binary package
 
 ```bash
-docker build -t canon-build-env:13.7 .
-docker run --rm -v $(pwd):/build -it -u $(id -u):$(id -g) canon-build-env:13.7
+docker build -t canon-build-env:13.8 .
+docker run --rm -v $(pwd):/build -it -u $(id -u):$(id -g) canon-build-env:13.8
 cd /build/scangearmp-source-2.20-1
 dpkg-buildpackage --build=binary --unsigned-changes --unsigned-source
 ```
@@ -37,13 +37,36 @@ dpkg-buildpackage --build=binary --unsigned-changes --unsigned-source
 ## Run from a docker container
 
 ```bash
-# to show magic cookie
-xauth list
-docker run --rm -it --privileged -v $(pwd):/debs -v /dev/bus/usb:/dev/bus/usb -v /tmp/.X11-unix/:/tmp.X11-unix -e DISPLAY=$DISPLAY --net=host debian:13.7 bash
-cd /debs
-apt-get update
-apt-get install --yes xauth ./scangearmp-common_2.20-1_amd64.deb ./scangearmp-mg2500series_2.20-1_amd64.deb
-xauth add <magic-cookie>
+(
+    set -eu;
+    USB=$(lsusb | awk '/Canon/ { print "/dev/bus/usb/"$2"/"$4}' | tr -d ':');
+    XAUTH=$(mktemp);
+    trap 'rm -f "$XAUTH"' EXIT;
+    xauth nlist "$DISPLAY" | xauth -f "$XAUTH" nmerge -;
+    test -s "$XAUTH" || { echo "No X11 authorization cookie for $DISPLAY" >&2; exit 1; };
+    docker run --rm  -it \
+        --name=scanner \
+        --hostname "$(hostname)" \
+        --user "$(id -u):$(id -g)" \
+        --group-add "$(stat -c '%g' "$USB")" \
+        --device "$USB:$USB:rw" \
+        -e DISPLAY \
+        -e XAUTHORITY=/tmp/container.xauth \
+        -v $PWD:/work \
+        -w /work \
+        --mount "type=bind,src=$XAUTH,dst=/tmp/container.xauth,readonly" \
+        --mount "type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly" \
+        debian:13.8 bash;
+)
+```
+
+In another terminal
+```bash
+docker exec -it -u 0:0 scanner bash -c 'apt-get update && apt-get install --yes ./scangearmp-common_2.20-1_amd64.deb ./scangearmp-mg2500series_2.20-1_amd64.deb'
+```
+
+In the first terminal
+```bash
 scangearmp
 ```
 
