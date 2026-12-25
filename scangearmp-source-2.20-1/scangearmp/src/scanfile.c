@@ -147,7 +147,7 @@ static CNMSBool create_cnmspng_api( CNMSPNGAPI **papi )
 					"libpng%2d.so",
 					"libpng%2d.so.0",
 					"libpng%2d.so.%2d", };
-	CNMSInt32	libpngver[] = { 15, 14, 12, };
+	CNMSInt32	libpngver[] = { 16, 15, 14, 12, };
 	CNMSInt32	i,j;
 	
 	if ( !papi ) {
@@ -192,6 +192,8 @@ static CNMSBool create_cnmspng_api( CNMSPNGAPI **papi )
 			}
 		}
 	}
+
+	goto _ERROR;
 	
 _EXIT:
 	*papi = pngapi;
@@ -223,8 +225,8 @@ CNMSBool CnmsLibpngOpen( CNMSVoid )
 #endif
 	CNMSBool ret = CNMS_FALSE;
 	
-	create_cnmspng_api( &plibpngapi );
-	if( plibpngapi ) {
+	CNMSBool created = create_cnmspng_api( &plibpngapi );
+	if(created && plibpngapi ) {
 		ret = CNMS_TRUE;
 	}
 #ifdef	__CNMS_DEBUG_SCANFILE__

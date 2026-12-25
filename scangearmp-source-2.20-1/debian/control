@@ -2,12 +2,12 @@ Source: scangearmp-common
 Section: graphics
 Priority: optional
 Maintainer: Canon Inc. <sup-debian@list.canon.co.jp>
-Build-Depends: debhelper-compat (= 13), libgtk2.0-dev, libsane-dev, libusb-dev
+Build-Depends: debhelper-compat (= 13), libgtk2.0-dev, libsane-dev, libusb-dev, libpng-dev
 Standards-Version: 4.7.0
 
 Package: scangearmp-common
 Architecture: amd64 i386
-Depends: ${shlibs:Depends}, ${misc:Depends}
+Depends: ${shlibs:Depends}, ${misc:Depends}, libpng16-16t64
 Description: ScanGear MP for Linux.
  This ScanGear MP provides scanning functions for Canon Multifunction Inkjet Printer.
 
